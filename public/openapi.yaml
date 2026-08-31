@@ -1,0 +1,292 @@
+openapi: 3.0.0
+info:
+  title: MarketHub API
+  version: 1.0.0
+  description: REST API documentation for Afrimarket — a community marketplace for local products and sellers.
+servers:
+  - url: /api
+    description: Production (relative to app origin)
+  - url: http://localhost:5000
+    description: Local development (json-server)
+tags:
+  - name: Products
+    description: Browse and manage product listings
+  - name: Users
+    description: Marketplace users (sellers and buyers)
+  - name: Messages
+    description: Contact form submissions
+paths:
+  /products:
+    get:
+      tags: [Products]
+      summary: List all products
+      parameters:
+        - in: query
+          name: _sort
+          schema: { type: string }
+          example: dateAdded
+        - in: query
+          name: _order
+          schema: { type: string, enum: [asc, desc] }
+          example: desc
+        - in: query
+          name: category
+          schema: { type: string }
+        - in: query
+          name: location
+          schema: { type: string }
+        - in: query
+          name: condition
+          schema: { type: string }
+      responses:
+        "200":
+          description: Array of products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+    post:
+      tags: [Products]
+      summary: Create a new product listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          description: Invalid input
+  /products/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: "1"
+    get:
+      tags: [Products]
+      summary: Get a single product
+      responses:
+        "200":
+          description: Product details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "404":
+          description: Product not found
+    patch:
+      tags: [Products]
+      summary: Update a product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "200":
+          description: Product updated
+        "404":
+          description: Product not found
+    delete:
+      tags: [Products]
+      summary: Delete a product listing
+      responses:
+        "200":
+          description: Product deleted
+        "404":
+          description: Product not found
+  /users:
+    get:
+      tags: [Users]
+      summary: List all marketplace users
+      responses:
+        "200":
+          description: Array of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      tags: [Users]
+      summary: Add a marketplace user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "201":
+          description: User created
+  /users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Users]
+      summary: Get a single user
+      responses:
+        "200":
+          description: User record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+    patch:
+      tags: [Users]
+      summary: Update a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserInput" }
+      responses:
+        "200":
+          description: User updated
+    delete:
+      tags: [Users]
+      summary: Remove a user
+      responses:
+        "200":
+          description: User deleted
+  /messages:
+    get:
+      tags: [Messages]
+      summary: List submitted contact messages
+      responses:
+        "200":
+          description: Array of contact submissions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Message" }
+    post:
+      tags: [Messages]
+      summary: Submit a contact message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MessageInput" }
+      responses:
+        "201":
+          description: Message received
+components:
+  schemas:
+    Product:
+      type: object
+      required: [id, name, description, price, category, location, condition, status]
+      properties:
+        id:
+          type: string
+          example: "1"
+        name:
+          type: string
+          example: Handwoven Market Tote
+        description:
+          type: string
+          example: A sturdy, locally made tote woven from natural fibers.
+        price:
+          type: number
+          example: 18500
+        imageUrl:
+          type: string
+          format: uri
+          example: https://images.unsplash.com/photo-1594223274512-ad4803739b7c
+        seller:
+          type: string
+          example: Mina Crafts
+        sellerEmail:
+          type: string
+          format: email
+          example: mina@example.com
+        category:
+          type: string
+          enum: [Fashion, Furniture, Electronics, Home, Food, Books]
+          example: Fashion
+        location:
+          type: string
+          example: Yaba, Lagos
+        condition:
+          type: string
+          enum: [New, Like New, Used]
+          example: New
+        stock:
+          type: integer
+          minimum: 0
+          example: 12
+        status:
+          type: string
+          enum: [available, sold out, hidden]
+          example: available
+        dateAdded:
+          type: string
+          format: date
+          example: "2026-08-20"
+        updatedAt:
+          type: string
+          format: date-time
+    ProductInput:
+      allOf:
+        - $ref: "#/components/schemas/Product"
+      example:
+        name: Handwoven Market Tote
+        description: A sturdy, locally made tote woven from natural fibers.
+        price: 18500
+        seller: Mina Crafts
+        category: Fashion
+        location: Yaba, Lagos
+        condition: New
+        stock: 12
+        status: available
+    User:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: { type: string, example: "1" }
+        name: { type: string, example: Mina Okafor }
+        email: { type: string, format: email, example: mina@example.com }
+    UserInput:
+      type: object
+      required: [name, email]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+    Message:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string, example: Chioma }
+        email: { type: string, format: email, example: chioma@example.com }
+        topic:
+          type: string
+          enum: [general, listing, report, partnership]
+          example: general
+        message:
+          type: string
+          example: I'd love to list my handmade goods on Afrimarket.
+        submittedAt:
+          type: string
+          format: date-time
+    MessageInput:
+      type: object
+      required: [name, email, topic, message]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        topic: { type: string, enum: [general, listing, report, partnership] }
+        message: { type: string, minLength: 1 }

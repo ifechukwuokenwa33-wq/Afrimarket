@@ -1,0 +1,292 @@
+openapi: 3.0.0
+info:
+  title: Afrimarket API Reference
+  version: 1.0.0
+  description: Complete REST API reference for the Afrimarket local commerce platform. Covers product listings, marketplace users, and contact form submissions.
+servers:
+  - url: /api
+    description: Production server (API prefix)
+  - url: http://localhost:5000
+    description: Local json-server (no prefix)
+tags:
+  - name: Products
+  - name: Users
+  - name: Messages
+paths:
+  /products:
+    get:
+      tags: [Products]
+      summary: Get all product listings
+      description: Returns every product in the marketplace. Supports standard json-server query parameters for sorting, filtering, and pagination.
+      parameters:
+        - in: query
+          name: category
+          schema: { type: string }
+          description: Filter by exact category
+        - in: query
+          name: location
+          schema: { type: string }
+          description: Filter by exact location
+        - in: query
+          name: condition
+          schema: { type: string }
+          description: Filter by exact condition
+        - in: query
+          name: status
+          schema: { type: string }
+          description: Filter by status (available, sold out, hidden)
+        - in: query
+          name: _sort
+          schema: { type: string }
+          example: dateAdded
+        - in: query
+          name: _order
+          schema: { type: string, enum: [asc, desc] }
+          example: desc
+        - in: query
+          name: _page
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: _limit
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: A list of marketplace products
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Product" }
+      x-codeSamples:
+        - lang: JavaScript
+          label: Fetch (browser)
+          source: |
+            fetch("/api/products")
+              .then(res => res.json())
+              .then(products => console.log(products));
+        - lang: cURL
+          source: |
+            curl "http://localhost:5000/products?_sort=dateAdded&_order=desc"
+    post:
+      tags: [Products]
+      summary: Create a product listing
+      description: Add a new product to the marketplace catalog.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductInput" }
+      responses:
+        "201":
+          description: Created product with id
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "400":
+          description: Invalid payload
+  /products/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: "1"
+    get:
+      tags: [Products]
+      summary: Get one product
+      responses:
+        "200":
+          description: Full product details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "404":
+          description: No product with this id
+    patch:
+      tags: [Products]
+      summary: Update a product listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductInput" }
+      responses:
+        "200":
+          description: Updated product record
+    delete:
+      tags: [Products]
+      summary: Delete a product listing
+      responses:
+        "200":
+          description: Listing removed
+        "404":
+          description: Not found
+  /users:
+    get:
+      tags: [Users]
+      summary: List marketplace users
+      responses:
+        "200":
+          description: All users (sellers and marketplace members)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/User" }
+      x-codeSamples:
+        - lang: cURL
+          source: curl http://localhost:5000/users
+    post:
+      tags: [Users]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserInput" }
+      responses:
+        "201":
+          description: User record created
+  /users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Users]
+      summary: Get a user by id
+      responses:
+        "200":
+          description: User record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+    patch:
+      tags: [Users]
+      summary: Update a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserInput" }
+      responses:
+        "200":
+          description: Updated user
+    delete:
+      tags: [Users]
+      summary: Delete a user
+      responses:
+        "200":
+          description: User deleted
+  /messages:
+    get:
+      tags: [Messages]
+      summary: List contact submissions
+      description: Returns all messages submitted via the Contact page.
+      responses:
+        "200":
+          description: All contact form messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Message" }
+    post:
+      tags: [Messages]
+      summary: Send a contact message
+      description: Persists a contact message submitted through the public Contact page (name + email + topic + message).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MessageInput" }
+      responses:
+        "201":
+          description: Message stored
+components:
+  schemas:
+    Product:
+      type: object
+      required: [id, name, description, price, seller, category, location, condition, status]
+      properties:
+        id: { type: string, example: "1" }
+        name: { type: string, example: Handwoven Market Tote }
+        description: { type: string, example: A sturdy, locally made tote woven from natural fibers. }
+        price: { type: number, format: float, example: 18500, description: "Price in Nigerian Naira (₦)" }
+        imageUrl: { type: string, format: uri, example: https://images.unsplash.com/photo-1594223274512-ad4803739b7c }
+        seller: { type: string, example: Mina Crafts }
+        sellerEmail: { type: string, format: email, example: mina@example.com }
+        category:
+          type: string
+          enum: [Fashion, Furniture, Electronics, Home, Food, Books]
+          example: Fashion
+        location: { type: string, example: Yaba, Lagos }
+        condition:
+          type: string
+          enum: [New, Like New, Used]
+          example: New
+        stock: { type: integer, minimum: 0, example: 12 }
+        status:
+          type: string
+          enum: [available, sold out, hidden]
+          example: available
+        dateAdded:
+          type: string
+          format: date
+          example: "2026-08-20"
+        updatedAt:
+          type: string
+          format: date-time
+    ProductInput:
+      type: object
+      required: [name, description, price, seller, sellerEmail, category, location, condition, stock, status]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        price: { type: number, minimum: 0 }
+        imageUrl: { type: string, format: uri }
+        seller: { type: string }
+        sellerEmail: { type: string, format: email }
+        category: { type: string }
+        location: { type: string }
+        condition: { type: string, enum: [New, Like New, Used] }
+        stock: { type: integer, minimum: 0 }
+        status: { type: string, enum: [available, sold out, hidden] }
+    User:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: { type: string, example: "4" }
+        name: { type: string, example: Mina Okafor }
+        email: { type: string, format: email, example: mina@example.com }
+    UserInput:
+      type: object
+      required: [name, email]
+      properties:
+        name: { type: string, minLength: 1 }
+        email: { type: string, format: email }
+    Message:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string, example: Chioma }
+        email: { type: string, format: email, example: chioma@example.com }
+        topic:
+          type: string
+          enum: [general, listing, report, partnership]
+          example: listing
+        message:
+          type: string
+          example: Please could you help me with a product listing?
+        submittedAt:
+          type: string
+          format: date-time
+    MessageInput:
+      type: object
+      required: [name, email, topic, message]
+      properties:
+        name: { type: string, minLength: 1 }
+        email: { type: string, format: email }
+        topic: { type: string, enum: [general, listing, report, partnership] }
+        message: { type: string, minLength: 1 }
